@@ -1,0 +1,71 @@
+// ============================================
+// PRISMA SCHEMA — Database Blueprint
+// ============================================
+// This file is the SINGLE SOURCE OF TRUTH for your database.
+// When you define models here, Prisma generates:
+//   1. SQL migrations (actual database tables)
+//   2. A type-safe JavaScript client (for querying)
+//
+// CONNECTION SETUP:
+// - datasource: which database to connect to
+// - generator: produces the Prisma Client code
+//
+// MODELS:
+// You will define User, FinancialRecord, etc. here.
+// We will design these together — DO NOT add models yet.
+// ============================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── ENUMS ─────────────────────────────────────────
+// Enums restrict a field to a fixed set of values.
+// This is enforced at the DATABASE level — not just app code.
+
+enum Role {
+  VIEWER
+  ANALYST
+  ADMIN
+}
+
+enum RecordType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id        String            @id @default(uuid())
+  email     String            @unique
+  password  String
+  name      String
+  role      Role              @default(VIEWER)
+  isActive  Boolean           @default(true)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  records   FinancialRecord[]
+
+  @@map("users")
+}
+
+model FinancialRecord {
+  id          String     @id @default(uuid())
+  amount      Float
+  type        RecordType
+  category    String
+  description String?
+  date        DateTime
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date, type])
+  @@map("financial_records")
+}

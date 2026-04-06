@@ -1,0 +1,132 @@
+# ============================================================================
+# ZORVYN FINANCE API — EXECUTABLE DOCUMENTATION
+# ============================================================================
+#
+# QUICK START GUIDE:
+# 1. Install the "REST Client" extension in VS Code.
+# 2. Start the server in your terminal: `npm run dev`
+# 3. Follow the steps below sequentially. Click "Send Request" above each block!
+# 
+# IMPORTANT: Whenever you run a login step, copy the token from the response window 
+# (on the right) and paste it into the variables directly below!
+# ============================================================================
+
+@baseUrl = http://localhost:3000/api/v1
+@adminToken = paste_admin_token_here
+@analystToken = paste_analyst_token_here
+
+
+### ==========================================================
+### PHASE 1: BOOTSTRAP AN ADMIN
+### ==========================================================
+
+### 1A. Register the Super Admin
+# -> After running this, open Prisma Studio (`npx prisma studio`) 
+# -> Edit this user's role from 'VIEWER' to 'ADMIN' and Save.
+POST {{baseUrl}}/users/register
+Content-Type: application/json
+
+{
+  "name": "Super Admin",
+  "email": "admin@zorvyn.com",
+  "password": "Password123!"
+}
+
+### 
+
+### 1B. Login as Admin
+# -> Copy the "token" from the response and paste it into @adminToken at the top!
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+  "email": "admin@zorvyn.com",
+  "password": "Password123!"
+}
+
+### ==========================================================
+### PHASE 2: ROLE-BASED ACCESS CONTROL (User Mgmt)
+### ==========================================================
+
+### 2A. Register a second user (They default to VIEWER)
+# -> Copy the new user's "id" from the response block.
+POST {{baseUrl}}/users/register
+Content-Type: application/json
+
+{
+  "name": "Data Analyst",
+  "email": "analyst@zorvyn.com",
+  "password": "Password123!"
+}
+
+### 
+
+### 2B. Admin Promotes User 2 to ANALYST
+# -> Replace <PASTE_ID_HERE> with the ID from Step 2A.
+PATCH {{baseUrl}}/admin/<PASTE_ID_HERE>/role
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "role": "ANALYST"
+}
+
+###
+
+### 2C. Login as the newly promoted Analyst
+# -> Copy the token and paste it into @analystToken at the top!
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+  "email": "analyst@zorvyn.com",
+  "password": "Password123!"
+}
+
+### ==========================================================
+### PHASE 3: FINANCIAL RECORDS CRUD
+### ==========================================================
+
+### 3A. Create an INCOME Record (Admin ONLY)
+POST {{baseUrl}}/records
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "amount": 8500,
+  "type": "INCOME",
+  "category": "Enterprise Sales",
+  "date": "2026-04-10T10:00:00Z",
+  "description": "Annual contract renewal"
+}
+
+### 
+
+### 3B. Create an EXPENSE Record (Admin ONLY)
+POST {{baseUrl}}/records
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "amount": 1200,
+  "type": "EXPENSE",
+  "category": "Server Costs",
+  "date": "2026-04-12T10:00:00Z",
+  "description": "AWS Cloud Hosting"
+}
+
+### 
+
+### 3C. View Company Records as Analyst (Filter by EXPENSE)
+# -> This proves the Analyst can securely view but cannot create.
+GET {{baseUrl}}/records?type=EXPENSE
+Authorization: Bearer {{analystToken}}
+
+### ==========================================================
+### PHASE 4: THE ANALYTICS DASHBOARD
+### ==========================================================
+
+### 4A. Fetch Dashboard Metrics
+# -> Returns Balance, Total Income, Category Aggregations, and Recent Activity!
+GET {{baseUrl}}/dashboard/stats
+Authorization: Bearer {{analystToken}}

@@ -1,0 +1,39 @@
+enterprise-level Model-Route-Controller-Service (MRCS) backend
+1. Client sends POST /api/v1/users/register
+               ↓
+2. server.js — loaded .env, started Express on port 3000
+               ↓
+3. app.js — global middlewares run:
+   → cors() allows the request
+   → express.json() parses body into req.body
+   → morgan() logs the request
+               ↓
+4. app.js — route matching:
+   → /api/v1/users/* matches → sends to userRoutes
+               ↓
+5. user.routes.js — /register matches
+   → runs validate(registerSchema) middleware FIRST
+               ↓
+6. validate.middleware.js — validates req.body against Joi schema
+   → ❌ If invalid: throws AppError(400) → jumps to global error handler
+   → ✅ If valid: cleans req.body, calls next()
+               ↓
+7. user.controller.js — register handler (wrapped in catchAsync)
+   → extracts data from req.body
+   → calls userService.register(data)
+   → AWAITS the result         ← you mentioned this ✅
+               ↓
+8. user.service.js — register function (pure business logic)
+   → checks if email exists (Prisma query)
+   → hashes password (bcrypt)
+   → creates user in DB (Prisma create)
+   → generates JWT token (jsonwebtoken)
+   → returns { user, token }
+               ↓
+9. Back in controller — receives { user, token }
+   → sends res.status(201).json({ status: 'success', data: { user, token } })
+               ↓
+10. If ANYTHING throws in steps 6-9:
+    → catchAsync catches the promise rejection
+    → calls next(error)
+    → global error handler in app.js sends the error response
